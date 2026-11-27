@@ -1,26 +1,26 @@
-# 🚀 One-Command Passwordless SSH (`ssh wahda1`) — Beginner-to-Senior Operations Guide
+# 🚀 One-Command Passwordless SSH (`ssh server1`) — Beginner-to-Senior Operations Guide
 
 > **Who is this guide for?**
 >
-> If you are managing multi-node cloud infrastructure (like our **Wahda OpenStack & Ceph cluster**: `thewahda1`–`thewahda3` controllers and `thewahda4`–`thewahda6` compute/storage nodes) and you are tired of typing long IP addresses and passwords every single time you check server health—this guide is for you.
+> If you are managing multi-node cloud infrastructure (like our **server OpenStack & Ceph cluster**: `server1`–`serverc3` controllers and `server4`–`server6` compute/storage nodes) and you are tired of typing long IP addresses and passwords every single time you check server health—this guide is for you.
 
 By the end of this walkthrough, instead of typing:
 
 ```
-ssh ubuntu@10.121.56.34
+ssh ubuntu@10.121.XX.XX
 # (wait for prompt, type password, press Enter...)
-ubuntu@thewahda4:~$ sudo su
+ubuntu@theserver4:~$ sudo su
 
 ```
 
 You will simply type:
 
 ```
-ssh wahda4
+ssh server1
 
 ```
 
-And land straight inside `root@thewahda4:~#` in **under 1 second**—with zero IP typing and zero password prompts.
+And land straight inside `root@theserver1:~#` in **under 1 second**—with zero IP typing and zero password prompts.
 
 ## 🧠 Part 1: The Big Picture (Why This Exists & How It Works)
 
@@ -28,11 +28,11 @@ Before running a single command, let's build a crystal-clear mental model of wha
 
 ### 1. The Phone Speed-Dial Analogy (`~/.ssh/config`)
 
-* **Why it exists:** By default, the `ssh` command only understands real DNS domain names or raw IP addresses (`10.121.56.34`). It has no memory of nicknames.
+* **Why it exists:** By default, the `ssh` command only understands real DNS domain names or raw IP addresses (`10.121.XX.XX`). It has no memory of nicknames.
 
 * **What it is:** `~/.ssh/config` is literally the **speed-dial contacts list on your phone**.
 
-* **How it works:** Inside this text file, you save a short nickname (`Host wahda4`) mapped to the server's real IP address (`HostName 10.121.56.34`), the login user (`User root`), and which key to show (`IdentityFile`). When you type `ssh wahda4`, OpenSSH looks up `"wahda4"` in your speed-dial list, swaps in the real IP and username automatically, and connects.
+* **How it works:** Inside this text file, you save a short nickname (`Host server1`) mapped to the server's real IP address (`HostName 10.121.XX.XX`), the login user (`User root`), and which key to show (`IdentityFile`). When you type `ssh server1`, OpenSSH looks up `"server1"` in your speed-dial list, swaps in the real IP and username automatically, and connects.
 
 
 ### 2. The Lock & Key Analogy (SSH Key Pair: `id_ed25519` + `id_ed25519.pub`)
@@ -43,9 +43,9 @@ Before running a single command, let's build a crystal-clear mental model of wha
 
   1. **`id_ed25519` (Private Key — stays on YOUR machine):** Think of this as your personal metal house key. It never leaves your jump-host. You **never** copy, email, or share this file with anyone.
 
-  2. **`id_ed25519.pub` (Public Key — copied to the servers):** Think of this as the matching padlock. It is a single line of harmless public text that you paste into `~/.ssh/authorized_keys` on `thewahda1` through `thewahda6`.
+  2. **`id_ed25519.pub` (Public Key — copied to the servers):** Think of this as the matching padlock. It is a single line of harmless public text that you paste into `~/.ssh/authorized_keys` on `theserver1` through `theserver6`.
 
-* **How it works at login:** When you run `ssh wahda4`, your jump-host uses your private key (`id_ed25519`) to mathematically prove it matches the public padlock (`id_ed25519.pub`) hanging on `thewahda4`'s door. The server recognizes your badge and opens the door immediately—no password required.
+* **How it works at login:** When you run `ssh server1`, your jump-host uses your private key (`id_ed25519`) to mathematically prove it matches the public padlock (`id_ed25519.pub`) hanging on `theserver1`'s door. The server recognizes your badge and opens the door immediately—no password required.
 
 ---
 ## ❓ Clearing Common Beginner Doubts First
@@ -59,7 +59,7 @@ Before we touch the terminal, let's clear up the three questions every beginner 
 | Feature | 1\. Jump-Host Staff SSH Key Pair (This Guide) | 2\. OpenStack VM Key Pair (`openstack keypair create`) | 
 | ----- | ----- | ----- | 
 | **Where it lives** | On your jump-host (`/root/.ssh/id_ed25519`) | Inside OpenStack Nova's MariaDB database | 
-| **Which door it opens** | Logs **you** into the physical host servers (`thewahda1`–`thewahda6`) | Injected by `cloud-init` into **tenant cloud VMs** at boot time | 
+| **Which door it opens** | Logs **you** into the physical host servers (`theserver1`–`theserver6`) | Injected by `cloud-init` into **tenant cloud VMs** at boot time | 
 | **Affects running VMs?** | **Zero** — never touches VMs or OpenStack services | Used only when SSHing inside a customer VM | 
 
 
@@ -83,7 +83,7 @@ In Linux, `~` means **"the home directory of whichever user you currently are."*
 
 ## 🛠️ Step-by-Step Setup Walkthrough
 
-> **Where to run all commands below:** On your **local laptop or jump-host** (`root@ubuntu:~#`), **NOT** on `thewahda1`–`thewahda6`.
+> **Where to run all commands below:** On your **local laptop or jump-host** (`root@ubuntu:~#`), **NOT** on `theserver1`–`theserver6`.
 
 
 ## Step 1: Inspect What Already Exists in `~/.ssh/` (Read-Only)
@@ -113,7 +113,7 @@ ls -la ~/.ssh/
 Create a modern, fast **Ed25519** key pair on your jump-host:
 
 ```
-ssh-keygen -t ed25519 -C "root@ubuntu-wahda-ops"
+ssh-keygen -t ed25519 -C "root@ubuntu-server-ops"
 
 ```
 
@@ -123,7 +123,7 @@ ssh-keygen -t ed25519 -C "root@ubuntu-wahda-ops"
 
   * `-t ed25519`: **T**ype of cryptographic key (`ed25519` is faster, shorter, and more secure than legacy `rsa`).
 
-  * `-C "root@ubuntu-wahda-ops"`: **C**omment stamped at the end of your `.pub` key so any teammate inspecting `authorized_keys` on `thewahda1`–`6` immediately knows whose key it is.
+  * `-C "root@ubuntu-server-ops"`: **C**omment stamped at the end of your `.pub` key so any teammate inspecting `authorized_keys` on `theserver1`–`6` immediately knows whose key it is.
 
 * **Interactive prompts (press `Enter` three times):**
 
@@ -153,42 +153,42 @@ nano ~/.ssh/config
 
 ```
 
-Paste the configuration below for all **6 Wahda nodes** (replace `<IP_OF_THEWAHDA1>` through `<IP_OF_THEWAHDA3>` with your 3 controller management IPs; if direct `root` SSH login is disabled on your servers, change `User root` to `User ubuntu`):
+Paste the configuration below for all **6 server nodes** (replace `<IP_OF_THEserver1>` through `<IP_OF_THEserver3>` with your 3 controller management IPs; if direct `root` SSH login is disabled on your servers, change `User root` to `User ubuntu`):
 
 ```
 # ==========================================
-# Wahda Controllers (OpenStack Control Plane)
+# Server Controllers (OpenStack Control Plane)
 # ==========================================
-Host wahda1
-    HostName 10.121.xx.xx
+Host server1
+    HostName 10.121.XX.XX
     User ubuntu
     IdentityFile ~/.ssh/id_ed25519
 
-Host wahda2
-    HostName 10.121.xx.xx
+Host server2
+    HostName 10.121.XX.XX
     User ubuntu
     IdentityFile ~/.ssh/id_ed25519
 
-Host wahda3
-    HostName 10.121.xx.xx
+Host server3
+    HostName 10.121.XX.XX
     User ubuntu
     IdentityFile ~/.ssh/id_ed25519
 
 # ==========================================
-# Wahda Compute + Ceph Storage Nodes
+# server Compute + Ceph Storage Nodes
 # ==========================================
-Host wahda4
-    HostName 10.121.xx.xx
+Host server4
+    HostName 10.121.XX.XX
     User ubuntu
     IdentityFile ~/.ssh/id_ed25519
 
-Host wahda5
-    HostName 10.121.xx.xx
+Host server5
+    HostName 10.121.XX.XX
     User ubuntu
     IdentityFile ~/.ssh/id_ed25519
 
-Host wahda6
-    HostName 10.121.xx.xx
+Host server6
+    HostName 10.121.XX.XX
     User ubuntu
     IdentityFile ~/.ssh/id_ed25519
 
@@ -208,11 +208,11 @@ chmod 700 ~/.ssh && chmod 600 ~/.ssh/config
 **Verify Step 3 (Dry-Run Resolution):**
 
 ```
-ssh -G wahda4 | grep -E "^(hostname|user|identityfile)"
+ssh -G server4 | grep -E "^(hostname|user|identityfile)"
 
 ```
 
-* **`-G` flag:** Prints how SSH resolves all settings for `wahda4` without actually connecting. You should see `hostname 10.121.56.34`, `user root`, and `identityfile /root/.ssh/id_ed25519`.
+* **`-G` flag:** Prints how SSH resolves all settings for `server4` without actually connecting. You should see `hostname 10.121.XX.XX`, `user root`, and `identityfile /root/.ssh/id_ed25519`.
 
 --- 
 
@@ -220,63 +220,63 @@ ssh -G wahda4 | grep -E "^(hostname|user|identityfile)"
 
 Now we copy your public key (`id_ed25519.pub`) onto each of the 6 servers **one time**. `ssh-copy-id` logs in with your password **one final time**, appends your `.pub` key into `~/.ssh/authorized_keys` on the remote server, and fixes permissions automatically.
 
-Run this for each server (start with `wahda1` to test):
+Run this for each server (start with `server1` to test):
 
 ```
-ssh-copy-id wahda1
-
-```
-
-Once `wahda4` succeeds, copy your key to the remaining 5 nodes:
-
-```
-ssh-copy-id wahda1
-ssh-copy-id wahda2
-ssh-copy-id wahda3
-ssh-copy-id wahda5
-ssh-copy-id wahda6
+ssh-copy-id server1
 
 ```
 
-> **Troubleshooting Note:** If `ssh-copy-id wahda1` says `Permission denied (publickey,password)` when when you are using `User root` , it means Ubuntu's `sshd` blocks direct `root` password login (`PermitRootLogin prohibit-password`). Simply change `User root` to `User ubuntu` in `~/.ssh/config`, run `ssh-copy-id wahda4` using your `ubuntu` password, and `ssh wahda4` will log you right into `ubuntu@thewahda4` passwordlessly!
+Once `server4` succeeds, copy your key to the remaining 5 nodes:
+
+```
+ssh-copy-id server1
+ssh-copy-id server2
+ssh-copy-id server3
+ssh-copy-id server5
+ssh-copy-id server6
+
+```
+
+> **Troubleshooting Note:** If `ssh-copy-id server1` says `Permission denied (publickey,password)` when when you are using `User root` , it means Ubuntu's `sshd` blocks direct `root` password login (`PermitRootLogin prohibit-password`). Simply change `User root` to `User ubuntu` in `~/.ssh/config`, run `ssh-copy-id server4` using your `ubuntu` password, and `ssh server4` will log you right into `ubuntu@theserver4` passwordlessly!
 
 **Verify Step 4 (The Moment of Truth!):**
 
 ```
-ssh wahda1
+ssh server1
 
 ```
 
-You should drop straight into `thewahda1` in less than a second—no IP typed, no password asked. Type `exit` to return to your jump-host.
+You should drop straight into `theserver1` in less than a second—no IP typed, no password asked. Type `exit` to return to your jump-host.
 
 ---
 ## ⚡ Bonus Senior Tricks: Fleet-Wide Health Checks in One Command
 
-Once `wahda1` through `wahda6` are in your `~/.ssh/config` with key authentication, you don't even have to log into servers one by one during daily health checks. You can pass a command inside quotes right after `ssh <nickname>`, and SSH will run it remotely and bring the output straight back to your screen:
+Once `server1` through `server6` are in your `~/.ssh/config` with key authentication, you don't even have to log into servers one by one during daily health checks. You can pass a command inside quotes right after `ssh <nickname>`, and SSH will run it remotely and bring the output straight back to your screen:
 
 ### 1. Check Ceph Storage Health in 1 Second (Without Staying Logged In)
 
 ```
-ssh wahda4 "sudo ceph -s"
+ssh server4 "sudo ceph -s"
 
 ```
 
 ### 2. Check Uptime & Unhealthy Docker Containers Across All 6 Servers at Once
 
 ```
-for h in wahda1 wahda2 wahda3 wahda4 wahda5 wahda6; do
+for h in server1 server2 server3 server4 server5 server6; do
   echo "================ $h ================"
   ssh $h "uptime && sudo docker ps --format '{{.Names}}: {{.Status}}' | grep -i unhealthy || echo 'All Docker containers healthy'"
 done
 
 ```
 
-### 3. Grab Missing Controller IPs From `wahda4`'s `/etc/hosts`
+### 3. Grab Missing Controller IPs From `server4`'s `/etc/hosts`
 
-If you only knew `wahda4`'s IP (`10.121.56.34`) at first, you can read `thewahda4`'s `/etc/hosts` file remotely to pull all 6 server IPs in one shot:
+If you only knew `server4`'s IP (`10.121.XX.XX`) at first, you can read `theserver4`'s `/etc/hosts` file remotely to pull all 6 server IPs in one shot:
 
 ```
-ssh wahda1 "grep -i wahda /etc/hosts"
+ssh server1 "grep -i server /etc/hosts"
 
 ```
 CLIC HERE TO >>> [ADD MORE SRVERS FOR ONE COMMAND PASSWORDLESS ACCESS](https://github.com/Prabhakarrayal/ONE_COMMAND_PASSWORDLESS_SSH_FOR_SERVERS/blob/main/ADDING_MORE_SERVERS_FOR_PASSWORDLESS_ACCESS.md)
@@ -286,5 +286,5 @@ CLIC HERE TO >>> [ADD MORE SRVERS FOR ONE COMMAND PASSWORDLESS ACCESS](https://g
 | Symptom / Error | Cause | How to Fix It | 
 | ----- | ----- | ----- | 
 | `Bad owner or permissions on ~/.ssh/config` | Permissions on `config` are too open (e.g., `644`). | Run `chmod 700 ~/.ssh && chmod 600 ~/.ssh/config` on your jump-host. | 
-| Still asks for a password after `ssh-copy-id` | Either `IdentityFile` path is wrong, or remote `~/.ssh/authorized_keys` has wrong permissions. | Run `ssh -v wahda4` (verbose mode) to see whether SSH offered `id_ed25519` or skipped it. | 
-| `ssh: Could not resolve hostname wahda1` | You are running `ssh` as `ubuntu` instead of `root` (so it's reading `/home/ubuntu/.ssh/config` instead of `/root/.ssh/config`). | Run `sudo su` first so you are `root@ubuntu:~#`, or copy `config` + keys to `/home/ubuntu/.ssh/`. | 
+| Still asks for a password after `ssh-copy-id` | Either `IdentityFile` path is wrong, or remote `~/.ssh/authorized_keys` has wrong permissions. | Run `ssh -v server4` (verbose mode) to see whether SSH offered `id_ed25519` or skipped it. | 
+| `ssh: Could not resolve hostname server1` | You are running `ssh` as `ubuntu` instead of `root` (so it's reading `/home/ubuntu/.ssh/config` instead of `/root/.ssh/config`). | Run `sudo su` first so you are `root@ubuntu:~#`, or copy `config` + keys to `/home/ubuntu/.ssh/`. | 
