@@ -1,4 +1,4 @@
-# 🚀 One-Command Passwordless SSH (`ssh server1`) — Beginner-to-Senior Operations Guide
+#  One-Command Passwordless SSH (`ssh server1`) — Beginner-to-Senior Operations Guide
 
 > **Who is this guide for?**
 >
@@ -22,7 +22,7 @@ ssh server1
 
 And land straight inside `root@theserver1:~#` in **under 1 second**—with zero IP typing and zero password prompts.
 
-## 🧠 Part 1: The Big Picture (Why This Exists & How It Works)
+##  Part 1: The Big Picture (Why This Exists & How It Works)
 
 Before running a single command, let's build a crystal-clear mental model of what happens behind the scenes. Senior engineers don't use magic; they combine **two simple files** inside a hidden `~/.ssh/` folder on **their own laptop or jump-host** (the machine you SSH *from*—never on the target servers themselves).
 
@@ -48,7 +48,7 @@ Before running a single command, let's build a crystal-clear mental model of wha
 * **How it works at login:** When you run `ssh server1`, your jump-host uses your private key (`id_ed25519`) to mathematically prove it matches the public padlock (`id_ed25519.pub`) hanging on `theserver1`'s door. The server recognizes your badge and opens the door immediately—no password required.
 
 ---
-## ❓ Clearing Common Beginner Doubts First
+##  Clearing Common Beginner Doubts First
 Before we touch the terminal, let's clear up the three questions every beginner asks:
 
 
@@ -81,7 +81,7 @@ In Linux, `~` means **"the home directory of whichever user you currently are."*
 ---
 
 
-## 🛠️ Step-by-Step Setup Walkthrough
+##  Step-by-Step Setup Walkthrough
 
 > **Where to run all commands below:** On your **local laptop or jump-host** (`root@ubuntu:~#`), **NOT** on `theserver1`–`theserver6`.
 
@@ -281,7 +281,7 @@ ssh server1 "grep -i server /etc/hosts"
 ```
 ## **CLICK HERE TO >>> [ADD MORE SRVERS FOR ONE COMMAND PASSWORDLESS ACCESS](https://github.com/Prabhakarrayal/ONE_COMMAND_PASSWORDLESS_SSH_FOR_SERVERS/blob/main/ADDING_MORE_SERVERS_FOR_PASSWORDLESS_ACCESS.md)**
 
-## 📋 Quick Troubleshooting Reference
+##  Quick Troubleshooting Reference
 
 | Symptom / Error | Cause | How to Fix It | 
 | ----- | ----- | ----- | 
