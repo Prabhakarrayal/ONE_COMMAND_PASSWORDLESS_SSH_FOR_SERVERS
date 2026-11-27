@@ -34,6 +34,7 @@ Before running a single command, let's build a crystal-clear mental model of wha
 
 * **How it works:** Inside this text file, you save a short nickname (`Host wahda4`) mapped to the server's real IP address (`HostName 10.121.56.34`), the login user (`User root`), and which key to show (`IdentityFile`). When you type `ssh wahda4`, OpenSSH looks up `"wahda4"` in your speed-dial list, swaps in the real IP and username automatically, and connects.
 
+
 ### 2. The Lock & Key Analogy (SSH Key Pair: `id_ed25519` + `id_ed25519.pub`)
 
 * **Why it exists:** Typing passwords manually is slow, error-prone, prevents you from running automated health-check loops across all 6 servers, and leaves servers exposed to password brute-force attacks.
@@ -46,9 +47,10 @@ Before running a single command, let's build a crystal-clear mental model of wha
 
 * **How it works at login:** When you run `ssh wahda4`, your jump-host uses your private key (`id_ed25519`) to mathematically prove it matches the public padlock (`id_ed25519.pub`) hanging on `thewahda4`'s door. The server recognizes your badge and opens the door immediately—no password required.
 
+---
 ## ❓ Clearing Common Beginner Doubts First
-
 Before we touch the terminal, let's clear up the three questions every beginner asks:
+
 
 ### Doubt 1: *"Does generating this SSH key pair affect or overwrite the OpenStack key pairs used when launching VMs?"*
 
@@ -59,6 +61,7 @@ Before we touch the terminal, let's clear up the three questions every beginner 
 | **Where it lives** | On your jump-host (`/root/.ssh/id_ed25519`) | Inside OpenStack Nova's MariaDB database | 
 | **Which door it opens** | Logs **you** into the physical host servers (`thewahda1`–`thewahda6`) | Injected by `cloud-init` into **tenant cloud VMs** at boot time | 
 | **Affects running VMs?** | **Zero** — never touches VMs or OpenStack services | Used only when SSHing inside a customer VM | 
+
 
 ### Doubt 2: *"Why does `sudo su` matter before I set this up?"*
 
@@ -74,11 +77,16 @@ In Linux, `~` means **"the home directory of whichever user you currently are."*
 
 `IdentityFile ~/.ssh/id_ed25519` simply tells SSH: *"When the remote server asks who I am, present the private key stored at `/root/.ssh/id_ed25519` instead of asking me to type a password."* Always point it to the **private** key (`id_ed25519`), never the `.pub` file.
 
+
+---
+
+
 ## 🛠️ Step-by-Step Setup Walkthrough
 
 > **Where to run all commands below:** On your **local laptop or jump-host** (`root@ubuntu:~#`), **NOT** on `thewahda1`–`thewahda6`.
 
-### Step 1: Inspect What Already Exists in `~/.ssh/` (Read-Only)
+
+## Step 1: Inspect What Already Exists in `~/.ssh/` (Read-Only)
 
 First, check whether you already have an SSH key pair or a `config` file on your jump-host.
 
@@ -98,8 +106,9 @@ ls -la ~/.ssh/
   * If you see `id_ed25519` and `id_ed25519.pub`, you already have a key pair and can skip to Step 3.
 
   * If you only see `known_hosts` (which stores server fingerprints from your past logins) and `authorized_keys`, move to Step 2.
-
-### Step 2: Generate Your Staff SSH Key Pair (`ssh-keygen`)
+   
+---
+## Step 2: Generate Your Staff SSH Key Pair (`ssh-keygen`)
 
 Create a modern, fast **Ed25519** key pair on your jump-host:
 
@@ -133,7 +142,9 @@ ls -la ~/.ssh/
 
 Confirm both **`id_ed25519`** (`-rw-------`) and **`id_ed25519.pub`** (`-rw-r--r--`) now exist.
 
-### Step 3: Build Your Speed-Dial File (`~/.ssh/config`)
+---
+
+## Step 3: Build Your Speed-Dial File (`~/.ssh/config`)
 
 Open (or create) `~/.ssh/config` using `nano`:
 
@@ -203,7 +214,9 @@ ssh -G wahda4 | grep -E "^(hostname|user|identityfile)"
 
 * **`-G` flag:** Prints how SSH resolves all settings for `wahda4` without actually connecting. You should see `hostname 10.121.56.34`, `user root`, and `identityfile /root/.ssh/id_ed25519`.
 
-### Step 4: Copy Your Public Padlock to All 6 Servers (`ssh-copy-id`)
+--- 
+
+## Step 4: Copy Your Public Padlock to All 6 Servers (`ssh-copy-id`)
 
 Now we copy your public key (`id_ed25519.pub`) onto each of the 6 servers **one time**. `ssh-copy-id` logs in with your password **one final time**, appends your `.pub` key into `~/.ssh/authorized_keys` on the remote server, and fixes permissions automatically.
 
@@ -236,6 +249,7 @@ ssh wahda1
 
 You should drop straight into `thewahda1` in less than a second—no IP typed, no password asked. Type `exit` to return to your jump-host.
 
+---
 ## ⚡ Bonus Senior Tricks: Fleet-Wide Health Checks in One Command
 
 Once `wahda1` through `wahda6` are in your `~/.ssh/config` with key authentication, you don't even have to log into servers one by one during daily health checks. You can pass a command inside quotes right after `ssh <nickname>`, and SSH will run it remotely and bring the output straight back to your screen:
@@ -266,6 +280,105 @@ ssh wahda1 "grep -i wahda /etc/hosts"
 
 ```
 
+# Adding More Servers or Clusters Later (e.g., abc)
+
+You never need to run `ssh-keygen` again when onboarding new servers. Think of your existing `id_ed25519` key pair as a single **universal staff badge**—you simply add new nicknames to your `~/.ssh/config` phonebook and hand out copies of your `.pub` padlock to the new servers once.
+
+## What Stays the Same vs. What Changes
+
+| Setting | Stays the Same? | What to Put | 
+| ----- | ----- | ----- | 
+| **Config file location** | Yes | `~/.ssh/config` (add new blocks at the bottom) | 
+| **`IdentityFile`** | Yes | `~/.ssh/id_ed25519` (reuse your existing private key) | 
+| **`Host <nickname>`** | Changes | Give each cluster a clear prefix (e.g., `bhumitech1`, `bhumitech2`) | 
+| **`HostName <IP>`** | Changes | The IP address of the new server | 
+| **`User <username>`** | Changes | The SSH login user on that server (e.g., `ubuntu` or `root`) | 
+
+---
+## Step 1: Add the New Servers to `~/.ssh/config`
+
+Open your existing SSH config file on your jump-host:
+
+```
+nano ~/.ssh/config
+
+```
+
+Append a new section underneath your Wahda hosts (for example, adding Bhumitech servers that use `ubuntu` as the login user):
+
+```
+# ==========================================
+# ABC CLOUD CLUSTER
+# ==========================================
+Host abc1
+    HostName <IP_OF_ABC>
+    User ubuntu
+    IdentityFile ~/.ssh/id_ed25519
+
+Host abc2
+    HostName <IP_OF_ABC>
+    User ubuntu
+    IdentityFile ~/.ssh/id_ed25519
+
+Host abc3
+    HostName <IP_OF_ABC>
+    User ubuntu
+    IdentityFile ~/.ssh/id_ed25519
+
+Host abc4
+    HostName <IP_OF_ABC>
+    User ubuntu
+    IdentityFile ~/.ssh/id_ed25519
+
+Host abc5
+    HostName <IP_OF_ABC>
+    User ubuntu
+    IdentityFile ~/.ssh/id_ed25519
+
+Host abc6
+    HostName <IP_OF_ABC>
+    User ubuntu
+    IdentityFile ~/.ssh/id_ed25519
+
+```
+
+> **Tip:** Save and exit `nano` (`Ctrl + O`, `Enter`, `Ctrl + X`), then verify SSH reads the new nickname cleanly with `ssh -G bhumitech1 | grep -E "^(hostname|user|identityfile)"`.
+
+ ---
+
+## Step 2: Copy Your Existing Public Key One Time (`ssh-copy-id`)
+
+Run `ssh-copy-id` for each new nickname and enter that server's password **one final time**:
+
+```
+# Run one by one:
+ssh-copy-id abc1
+ssh-copy-id abc2
+ssh-copy-id abc3
+ssh-copy-id abc4
+ssh-copy-id abc5
+ssh-copy-id abc6
+
+# Or push to all of them in a single loop:
+for host in abc1 abc2 abc3 abc4 abc5 abc6; do
+  ssh-copy-id $host
+done
+
+```
+
+**What this does:** Because `User ubuntu` is already saved in `~/.ssh/config`, `ssh-copy-id` automatically connects as `ubuntu` and appends your `id_ed25519.pub` key into `/home/ubuntu/.ssh/authorized_keys` on each new server.
+
+---
+### Step 3: Verify One-Go Passwordless Login
+
+```
+ssh abc1
+
+```
+
+You should drop straight into `ubuntu@abc1:~$` with **no IP typing and no password prompt**.
+
+---
 ## 📋 Quick Troubleshooting Reference
 
 | Symptom / Error | Cause | How to Fix It | 
