@@ -279,7 +279,7 @@ If you only knew `server4`'s IP (`10.121.XX.XX`) at first, you can read `theserv
 ssh server1 "grep -i server /etc/hosts"
 
 ```
-**CLICK HERE TO >>> [ADD MORE SRVERS FOR ONE COMMAND PASSWORDLESS ACCESS](https://github.com/Prabhakarrayal/ONE_COMMAND_PASSWORDLESS_SSH_FOR_SERVERS/blob/main/ADDING_MORE_SERVERS_FOR_PASSWORDLESS_ACCESS.md)**
+## **CLICK HERE TO >>> [ADD MORE SRVERS FOR ONE COMMAND PASSWORDLESS ACCESS](https://github.com/Prabhakarrayal/ONE_COMMAND_PASSWORDLESS_SSH_FOR_SERVERS/blob/main/ADDING_MORE_SERVERS_FOR_PASSWORDLESS_ACCESS.md)**
 
 ## 📋 Quick Troubleshooting Reference
 
