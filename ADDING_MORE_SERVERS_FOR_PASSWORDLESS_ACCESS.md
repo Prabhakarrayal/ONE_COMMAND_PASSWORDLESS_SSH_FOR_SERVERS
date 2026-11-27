@@ -1,4 +1,4 @@
-# Adding More Servers or Clusters Later (e.g., abc)
+# Adding More Servers or Clusters Later (e.g., xyz)
 
 You never need to run `ssh-keygen` again when onboarding new servers. Think of your existing `id_ed25519` key pair as a single **universal staff badge**—you simply add new nicknames to your `~/.ssh/config` phonebook and hand out copies of your `.pub` padlock to the new servers once.
 
@@ -8,7 +8,7 @@ You never need to run `ssh-keygen` again when onboarding new servers. Think of y
 | ----- | ----- | ----- | 
 | **Config file location** | Yes | `~/.ssh/config` (add new blocks at the bottom) | 
 | **`IdentityFile`** | Yes | `~/.ssh/id_ed25519` (reuse your existing private key) | 
-| **`Host <nickname>`** | Changes | Give each cluster a clear prefix (e.g., `bhumitech1`, `bhumitech2`) | 
+| **`Host <nickname>`** | Changes | Give each cluster a clear prefix (e.g., `xyz1`, `xyz2`) | 
 | **`HostName <IP>`** | Changes | The IP address of the new server | 
 | **`User <username>`** | Changes | The SSH login user on that server (e.g., `ubuntu` or `root`) | 
 
@@ -22,45 +22,45 @@ nano ~/.ssh/config
 
 ```
 
-Append a new section underneath your Wahda hosts (for example, adding Bhumitech servers that use `ubuntu` as the login user):
+Append a new section underneath your Wahda hosts (for example, adding xyz servers that use `ubuntu` as the login user):
 
 ```
 # ==========================================
-# ABC CLOUD CLUSTER
+# XYZ CLOUD CLUSTER
 # ==========================================
-Host abc1
-    HostName <IP_OF_ABC>
+Host xyz1
+    HostName 10.121.XX.XX
     User ubuntu
     IdentityFile ~/.ssh/id_ed25519
 
-Host abc2
-    HostName <IP_OF_ABC>
+Host xyz2
+    HostName 10.121.XX.XX
     User ubuntu
     IdentityFile ~/.ssh/id_ed25519
 
-Host abc3
-    HostName <IP_OF_ABC>
+Host xyz3
+    HostName 10.121.XX.XX
     User ubuntu
     IdentityFile ~/.ssh/id_ed25519
 
-Host abc4
-    HostName <IP_OF_ABC>
+Host xyz4
+    HostName 10.121.XX.XX
     User ubuntu
     IdentityFile ~/.ssh/id_ed25519
 
-Host abc5
-    HostName <IP_OF_ABC>
+Host xyz5
+    HostName 10.121.XX.XX
     User ubuntu
     IdentityFile ~/.ssh/id_ed25519
 
-Host abc6
-    HostName <IP_OF_ABC>
+Host xyz6
+    HostName 10.121.XX.XX
     User ubuntu
     IdentityFile ~/.ssh/id_ed25519
 
 ```
 
-> **Tip:** Save and exit `nano` (`Ctrl + O`, `Enter`, `Ctrl + X`), then verify SSH reads the new nickname cleanly with `ssh -G bhumitech1 | grep -E "^(hostname|user|identityfile)"`.
+> **Tip:** Save and exit `nano` (`Ctrl + O`, `Enter`, `Ctrl + X`), then verify SSH reads the new nickname cleanly with `ssh -G xyz1 | grep -E "^(hostname|user|identityfile)"`.
 
  ---
 
@@ -70,15 +70,15 @@ Run `ssh-copy-id` for each new nickname and enter that server's password **one f
 
 ```
 # Run one by one:
-ssh-copy-id abc1
-ssh-copy-id abc2
-ssh-copy-id abc3
-ssh-copy-id abc4
-ssh-copy-id abc5
-ssh-copy-id abc6
+ssh-copy-id xyz1
+ssh-copy-id xyz2
+ssh-copy-id xyz3
+ssh-copy-id xyz4
+ssh-copy-id xyz5
+ssh-copy-id xyz6
 
 # Or push to all of them in a single loop:
-for host in abc1 abc2 abc3 abc4 abc5 abc6; do
+for host in xyz1 xyz2 xyz3 xyz4 xyz5 xyz6; do
   ssh-copy-id $host
 done
 
@@ -90,8 +90,8 @@ done
 ### Step 3: Verify One-Go Passwordless Login
 
 ```
-ssh abc1
+ssh xyz1
 
 ```
 
-You should drop straight into `ubuntu@abc1:~$` with **no IP typing and no password prompt**.
+You should drop straight into `ubuntu@xyz1:~$` with **no IP typing and no password prompt**.
